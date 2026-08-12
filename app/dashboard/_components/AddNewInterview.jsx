@@ -14,7 +14,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-import { LoaderCircle } from "lucide-react";
+import {
+  LoaderCircle,
+  Plus,
+} from "lucide-react";
+
 import { useRouter } from "next/navigation";
 
 function AddNewInterview() {
@@ -42,66 +46,72 @@ function AddNewInterview() {
     try {
       setLoading(true);
 
-      // Step 1: Generate questions using YOUR Gemini API
-      const aiResponse = await fetch("/api/ai/generate-questions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          jobPosition,
-          jobDescription: jobDesc,
-          experience: jobExperience,
-          interviewType,
-          difficulty,
-          questionCount: 10,
-        }),
-      });
+      // Generate interview questions
+      const aiResponse = await fetch(
+        "/api/ai/generate-questions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            jobPosition,
+            jobDescription: jobDesc,
+            experience: jobExperience,
+            interviewType,
+            difficulty,
+            questionCount: 10,
+          }),
+        }
+      );
 
       const aiData = await aiResponse.json();
 
       if (!aiResponse.ok || !aiData.success) {
         throw new Error(
-          aiData.error || "Failed to generate interview questions."
+          aiData.error ||
+            "Failed to generate interview questions."
         );
       }
 
-      console.log("Generated questions:", aiData.questions);
-
-      // Step 2: Save interview to YOUR MongoDB
-      const dbResponse = await fetch("/api/interviews", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          jobRole: jobPosition,
-          jobDescription: jobDesc,
-          experience: Number(jobExperience),
-          interviewType,
-          difficulty,
-          questions: aiData.questions,
-        }),
-      });
+      // Save interview
+      const dbResponse = await fetch(
+        "/api/interviews",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            jobRole: jobPosition,
+            jobDescription: jobDesc,
+            experience: Number(jobExperience),
+            interviewType,
+            difficulty,
+            questions: aiData.questions,
+          }),
+        }
+      );
 
       const dbData = await dbResponse.json();
 
       if (!dbResponse.ok || !dbData.success) {
         throw new Error(
-          dbData.error || "Failed to save interview."
+          dbData.error ||
+            "Failed to save interview."
         );
       }
 
-      console.log("Interview created:", dbData.interview);
-
       setOpenDialog(false);
 
-      // Step 3: Open interview
       router.push(
         `/dashboard/interview/${dbData.interview.id}/start`
       );
     } catch (error) {
-      console.error("Create interview error:", error);
+      console.error(
+        "Create interview error:",
+        error
+      );
 
       alert(
         error.message ||
@@ -113,159 +123,197 @@ function AddNewInterview() {
   };
 
   return (
-    <>
-      <div
-        className="p-10 border rounded-lg bg-secondary hover:scale-105 hover:shadow-md cursor-pointer transition-all"
-        onClick={() => setOpenDialog(true)}
-      >
-        <h2 className="text-lg text-center">
-          + Add New
-        </h2>
-      </div>
+    <Dialog
+      open={openDialog}
+      onOpenChange={setOpenDialog}
+    >
+      <DialogTrigger asChild>
+        <div
+          className="cursor-pointer h-full"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              setOpenDialog(true);
+            }
+          }}
+        >
+          <div className="border rounded-xl p-5 hover:shadow-md transition h-full min-h-[220px] flex flex-col">
 
-      <Dialog
-        open={openDialog}
-        onOpenChange={setOpenDialog}
-      >
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              Create AI Mock Interview
-            </DialogTitle>
-
-            <DialogDescription>
-              Enter the job details and our AI will generate
-              a personalized mock interview.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form
-            onSubmit={onSubmit}
-            className="space-y-5 mt-4"
-          >
-            <div>
-              <label className="font-medium">
-                Job Position
-              </label>
-
-              <Input
-                placeholder="e.g. Java Developer"
-                value={jobPosition}
-                onChange={(e) =>
-                  setJobPosition(e.target.value)
-                }
-                required
-              />
+            {/* Icon */}
+            <div className="w-14 h-14 rounded-xl bg-blue-50 flex items-center justify-center mb-5">
+              <Plus className="w-8 h-8 text-blue-600" />
             </div>
 
-            <div>
-              <label className="font-medium">
-                Job Description
-              </label>
+            {/* Title */}
+            <h2 className="font-bold text-xl">
+              Create Interview
+            </h2>
 
-              <Textarea
-                placeholder="Paste the job description here..."
-                value={jobDesc}
-                onChange={(e) =>
-                  setJobDesc(e.target.value)
-                }
-                required
-              />
+            {/* Description */}
+            <p className="text-gray-500 text-sm mt-2 leading-6">
+              Create a new AI mock interview based on
+              your selected role and experience.
+            </p>
+
+            {/* Button */}
+            <div className="mt-auto pt-5 pointer-events-none">
+              <Button type="button">
+                + Add New
+              </Button>
             </div>
 
-            <div>
-              <label className="font-medium">
-                Years of Experience
-              </label>
+          </div>
+        </div>
+      </DialogTrigger>
 
-              <Input
-                type="number"
-                min="0"
-                max="50"
-                placeholder="e.g. 2"
-                value={jobExperience}
-                onChange={(e) =>
-                  setJobExperience(e.target.value)
-                }
-                required
-              />
-            </div>
+      {/* Create Interview Dialog */}
+      <DialogContent className="max-w-2xl">
 
-            <div>
-              <label className="font-medium">
-                Interview Type
-              </label>
+        <DialogHeader>
+          <DialogTitle>
+            Create AI Mock Interview
+          </DialogTitle>
 
-              <select
-                value={interviewType}
-                onChange={(e) =>
-                  setInterviewType(e.target.value)
-                }
-                className="w-full border rounded-md p-2 mt-1"
-              >
-                <option value="Mixed">
-                  Mixed
-                </option>
+          <DialogDescription>
+            Enter the job details and our AI will
+            generate a personalized mock interview.
+          </DialogDescription>
+        </DialogHeader>
 
-                <option value="Technical">
-                  Technical
-                </option>
+        <form
+          onSubmit={onSubmit}
+          className="space-y-5 mt-4"
+        >
 
-                <option value="Behavioral">
-                  Behavioral
-                </option>
+          {/* Job Position */}
+          <div>
+            <label className="font-medium">
+              Job Position
+            </label>
 
-                <option value="HR">
-                  HR
-                </option>
-              </select>
-            </div>
+            <Input
+              placeholder="e.g. Java Developer"
+              value={jobPosition}
+              onChange={(e) =>
+                setJobPosition(e.target.value)
+              }
+              required
+            />
+          </div>
 
-            <div>
-              <label className="font-medium">
-                Difficulty
-              </label>
+          {/* Job Description */}
+          <div>
+            <label className="font-medium">
+              Job Description
+            </label>
 
-              <select
-                value={difficulty}
-                onChange={(e) =>
-                  setDifficulty(e.target.value)
-                }
-                className="w-full border rounded-md p-2 mt-1"
-              >
-                <option value="Easy">
-                  Easy
-                </option>
+            <Textarea
+              placeholder="Paste the job description here..."
+              value={jobDesc}
+              onChange={(e) =>
+                setJobDesc(e.target.value)
+              }
+              required
+            />
+          </div>
 
-                <option value="Medium">
-                  Medium
-                </option>
+          {/* Experience */}
+          <div>
+            <label className="font-medium">
+              Years of Experience
+            </label>
 
-                <option value="Hard">
-                  Hard
-                </option>
-              </select>
-            </div>
+            <Input
+              type="number"
+              min="0"
+              max="50"
+              placeholder="e.g. 2"
+              value={jobExperience}
+              onChange={(e) =>
+                setJobExperience(e.target.value)
+              }
+              required
+            />
+          </div>
 
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full"
+          {/* Interview Type */}
+          <div>
+            <label className="font-medium">
+              Interview Type
+            </label>
+
+            <select
+              value={interviewType}
+              onChange={(e) =>
+                setInterviewType(e.target.value)
+              }
+              className="w-full border rounded-md p-2 mt-1"
             >
-              {loading ? (
-                <>
-                  <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+              <option value="Mixed">
+                Mixed
+              </option>
 
-                  Generating Interview...
-                </>
-              ) : (
-                "Generate Interview"
-              )}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
+              <option value="Technical">
+                Technical
+              </option>
+
+              <option value="Behavioral">
+                Behavioral
+              </option>
+
+              <option value="HR">
+                HR
+              </option>
+            </select>
+          </div>
+
+          {/* Difficulty */}
+          <div>
+            <label className="font-medium">
+              Difficulty
+            </label>
+
+            <select
+              value={difficulty}
+              onChange={(e) =>
+                setDifficulty(e.target.value)
+              }
+              className="w-full border rounded-md p-2 mt-1"
+            >
+              <option value="Easy">
+                Easy
+              </option>
+
+              <option value="Medium">
+                Medium
+              </option>
+
+              <option value="Hard">
+                Hard
+              </option>
+            </select>
+          </div>
+
+          {/* Submit */}
+          <Button
+            type="submit"
+            disabled={loading}
+            className="w-full"
+          >
+            {loading ? (
+              <>
+                <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                Generating Interview...
+              </>
+            ) : (
+              "Generate Interview"
+            )}
+          </Button>
+
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
